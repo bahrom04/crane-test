@@ -1,0 +1,30 @@
+[package]
+name = "quick-start"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+# Optimize release binary as much as possible
+[profile.release]
+lto = true
+codegen-units = 1
+incremental = true
+strip = true
+opt-level = "z"
+
+[dependencies]
+gettext-rs = { version = "0.7", features = ["gettext-system"] }
+relm4 = { version = "0.9.1", features = ["libadwaita", "gnome_47"] }
+relm4-components = "0.9.1"
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3", default-features = false, features = [
+  "fmt",
+] }
+tokio = { version = "1.47.1", default-features = false, features = [
+  "process",
+  "time",
+] }
+e-imzo = "0.2.5"
+gio = "0.21.2"
