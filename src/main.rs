@@ -1,116 +1,67 @@
-// fn main() {
-//     println!("Hello, world!");
-//     println!("Hello, world!");
-//     println!("Hello, world!");
-//     println!("Hello, world!");
-//     println!("Hello, world!");
-// }
+#[rustfmt::skip]
+mod config;
+mod app;
+mod modals;
 
-use gtk::prelude::*;
-use relm4::actions::*;
-use relm4::prelude::*;
+use config::{APP_ID, GETTEXT_PACKAGE, LOCALEDIR, RESOURCES_FILE};
+use gettextrs::{gettext, LocaleCategory};
+use gtk::prelude::ApplicationExt;
+use gtk::{gio, glib};
+use relm4::{
+    actions::{AccelsPlus, RelmAction, RelmActionGroup},
+    gtk, main_application, RelmApp,
+};
 
-#[derive(Default)]
-struct App {
-    counter: u8,
-}
+use app::App;
 
-#[derive(Debug)]
-enum Msg {
-    Increment,
-    Decrement,
-}
-
-#[relm4::component]
-impl SimpleComponent for App {
-    type Init = ();
-    type Input = Msg;
-    type Output = ();
-
-    view! {
-        main_window = gtk::ApplicationWindow {
-            set_title: Some("Action example"),
-            set_default_size: (300, 100),
-
-            gtk::Box {
-                set_orientation: gtk::Orientation::Vertical,
-                set_margin_all: 5,
-                set_spacing: 5,
-
-                gtk::Button {
-                    set_label: "Increment",
-                    connect_clicked => Msg::Increment,
-                    ActionablePlus::set_action::<ExampleU8Action>: 1,
-                },
-
-                gtk::Button::with_label("Decrement") {
-                    connect_clicked => Msg::Decrement,
-                },
-
-                gtk::Label {
-                    set_margin_all: 5,
-                    #[watch]
-                    set_label: &format!("Counter: {}", model.counter),
-                },
-
-                gtk::MenuButton {
-                    set_menu_model: Some(&menu_model),
-                }
-            },
-        }
-    }
-
-    fn init(
-        _init: Self::Init,
-        root: Self::Root,
-        sender: ComponentSender<Self>,
-    ) -> ComponentParts<Self> {
-        let menu_model = gtk::gio::Menu::new();
-        menu_model.append(Some("Stateless"), Some(&ExampleAction::action_name()));
-
-        let model = Self { counter: 0 };
-
-        let widgets = view_output!();
-
-        let app = relm4::main_application();
-        app.set_accelerators_for_action::<ExampleAction>(&["<primary>W"]);
-
-        let action: RelmAction<ExampleAction> = RelmAction::new_stateless(move |_| {
-            println!("Statelesss action!");
-            sender.input(Msg::Increment);
-        });
-
-        let action2: RelmAction<ExampleU8Action> =
-            RelmAction::new_stateful_with_target_value(&0, |_, state, value| {
-                println!("Stateful action -> state: {state}, value: {value}");
-                *state += value;
-            });
-
-        let mut group = RelmActionGroup::<WindowActionGroup>::new();
-        group.add_action(action);
-        group.add_action(action2);
-        group.register_for_widget(&widgets.main_window);
-
-        ComponentParts { model, widgets }
-    }
-
-    fn update(&mut self, message: Self::Input, _sender: ComponentSender<Self>) {
-        match message {
-            Msg::Increment => {
-                self.counter = self.counter.wrapping_add(1);
-            }
-            Msg::Decrement => {
-                self.counter = self.counter.wrapping_sub(1);
-            }
-        }
-    }
-}
-
-relm4::new_action_group!(WindowActionGroup, "win");
-relm4::new_stateless_action!(ExampleAction, WindowActionGroup, "example");
-relm4::new_stateful_action!(ExampleU8Action, WindowActionGroup, "example2", u8, u8);
+relm4::new_action_group!(AppActionGroup, "app");
+relm4::new_stateless_action!(QuitAction, AppActionGroup, "quit");
 
 fn main() {
-    let app = RelmApp::new("relm4.example.actions");
-    app.run::<App>(());
+    gtk::init().unwrap();
+
+    // Enable logging
+    tracing_subscriber::fmt()
+        .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+        .with_max_level(tracing::Level::INFO)
+        .init();
+
+    // setup gettext
+    gettextrs::setlocale(LocaleCategory::LcAll, "");
+    gettextrs::bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR).expect("Unable to bind the text domain");
+    gettextrs::textdomain(GETTEXT_PACKAGE).expect("Unable to switch to the text domain");
+
+    glib::set_application_name(&gettext("GTK Rust Template"));
+
+    let res = gio::Resource::load(RESOURCES_FILE).expect("Could not load gresource file");
+    gio::resources_register(&res);
+
+    gtk::Window::set_default_icon_name(APP_ID);
+
+    let app = main_application();
+    app.set_resource_base_path(Some("/net/bleur/GtkRustTemplate/"));
+
+    let mut actions = RelmActionGroup::<AppActionGroup>::new();
+
+    let quit_action = {
+        let app = app.clone();
+        RelmAction::<QuitAction>::new_stateless(move |_| {
+            app.quit();
+        })
+    };
+    actions.add_action(quit_action);
+    actions.register_for_main_application();
+
+    app.set_accelerators_for_action::<QuitAction>(&["<Control>q"]);
+
+    let app = RelmApp::from_app(app);
+
+    let data = res
+        .lookup_data(
+            "/net/bleur/GtkRustTemplate/style.css",
+            gio::ResourceLookupFlags::NONE,
+        )
+        .unwrap();
+    relm4::set_global_css(&glib::GString::from_utf8_checked(data.to_vec()).unwrap());
+    app.visible_on_activate(false).run::<App>(());
 }

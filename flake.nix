@@ -1,39 +1,41 @@
 {
-  description = "Cross compiling a rust program using rust-overlay";
+  description = "A beginning of an awesome project bootstrapped with github:bleur-org/templates";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # Stable for keeping thins clean
+    # nixpkgs.url = "github:nixos/nixpkgs/nixos-25.05";
+
+    # Fresh and new for testing
+    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
 
     crane.url = "github:ipetkov/crane";
 
+    # The flake-utils library
     flake-utils.url = "github:numtide/flake-utils";
-
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs = {
     self,
     nixpkgs,
-    crane,
     flake-utils,
+    crane,
     ...
   }:
-    flake-utils.lib.eachDefaultSystem (
-      system: let
-        pkgs = nixpkgs.legacyPackages.${system};
+  # @ inputs
+    flake-utils.lib.eachDefaultSystem (system: let
+      pkgs = import nixpkgs {inherit system;};
+    in {
+      # Nix script formatter
+      formatter = pkgs.alejandra;
 
-        # Nix script formatter
-        formatter = pkgs.alejandra;
+      # Development environment
+      devShells.default = import ./shell.nix {inherit pkgs;};
 
-        # Replace with the system you want to build for
-        crossSystem = "x86_64-linux";
-        craneLib = crane.mkLib pkgs;
-        # Common derivation arguments used for all builds
-      in {
-        packages.default = pkgs.callPackage ./. {inherit pkgs craneLib;};
-      }
-    );
+      # Output package
+      packages.default = pkgs.callPackage ./. {inherit pkgs crane;};
+    })
+    // {
+      # NixOS module (deployment)
+      nixosModules.bot = import ./module.nix self;
+    };
 }
