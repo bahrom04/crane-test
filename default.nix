@@ -34,6 +34,7 @@
     pkg-config
     polkit
     wrapGAppsHook4
+    openssl
   ];
 
   cargoArtifacts = craneLib.buildDepsOnly {

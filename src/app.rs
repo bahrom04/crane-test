@@ -79,8 +79,37 @@ impl SimpleComponent for App {
                     set_label: "Hello world!assssssss",
                     add_css_class: "title-header",
                     set_vexpand: true,
+                },
+                gtk::Label {
+                    set_label: "Hello world!assssssss",
+                    add_css_class: "title-header",
+                    set_vexpand: true,
+                },
+                gtk::Label {
+                    set_label: "Hel",
+                    add_css_class: "title-header",
+                    set_vexpand: true,
+                },
+                gtk::Box {
+                    set_orientation: gtk::Orientation::Vertical,
+                    gtk::Label {
+                        set_label: "Hello world!assssssss",
+                        add_css_class: "title-header",
+                        set_vexpand: true,
+                    },
+                    gtk::Label {
+                        set_label: "Hello world!assssssss",
+                        add_css_class: "title-header",
+                        set_vexpand: true,
+                    },
+                    gtk::Label {
+                        set_label: "Hel",
+                        add_css_class: "title-header",
+                        set_vexpand: true,
+                    }
                 }
-            }
+            },
+
 
         }
     }
